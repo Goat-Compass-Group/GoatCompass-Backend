@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd"
+        objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+
+    <changeSet id="1796198400000-1" author="minhdat">
+        <createTable tableName="profile_skill">
+            <column name="user_id" type="UUID">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_profile_skill"/>
+            </column>
+            <column name="skill_code" type="VARCHAR(100)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_profile_skill"/>
+            </column>
+            <column name="assessed_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="level" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="source" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="1796198400000-2" author="minhdat">
+        <createTable tableName="profile_target_occupation">
+            <column name="user_id" type="UUID">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_profile_target_occupation"/>
+            </column>
+            <column name="occupation_code" type="VARCHAR(100)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_profile_target_occupation"/>
+            </column>
+            <column name="added_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="priority" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="1796198400000-3" author="minhdat">
+        <sql>ALTER TABLE profile_skill ADD CONSTRAINT ck_profile_skill_level CHECK (level BETWEEN 0 AND 4);</sql>
+        <rollback>
+            <sql>ALTER TABLE profile_skill DROP CONSTRAINT ck_profile_skill_level;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796198400000-4" author="minhdat">
+        <sql>ALTER TABLE profile_skill ADD CONSTRAINT ck_profile_skill_source CHECK (source IN ('SELF'));</sql>
+        <rollback>
+            <sql>ALTER TABLE profile_skill DROP CONSTRAINT ck_profile_skill_source;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796198400000-5" author="minhdat">
+        <sql>ALTER TABLE profile_target_occupation ADD CONSTRAINT ck_profile_target_occupation_priority CHECK (priority BETWEEN 1 AND 3);</sql>
+        <rollback>
+            <sql>ALTER TABLE profile_target_occupation DROP CONSTRAINT ck_profile_target_occupation_priority;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
