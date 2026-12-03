@@ -1,6 +1,5 @@
 package com.goatcompass.analysis.infrastructure.ai;
 
-import com.anthropic.core.JsonValue;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,10 +54,13 @@ final class JdExtractionPrompt {
             Evidence: for every occupation, skill and credential, evidence is one short quote copied exactly, \
             character for character, from the JD (one line or sentence, under 200 characters) that shows the \
             requirement. Do not paraphrase, translate or fix typos in quotes. If you cannot quote the JD for an \
-            item, leave the item out.""";
+            item, leave the item out.
+
+            Reply with only one JSON object that follows the JSON schema given after the catalog. No markdown, \
+            no text before or after it.""";
 
     /** JSON schema của kết quả, khớp {@link com.goatcompass.analysis.domain.model.valueobject.JdExtraction}. */
-    static Map<String, JsonValue> schema() {
+    static Map<String, Object> schema() {
         Map<String, Object> occupation = object(Map.of(
                 "code", string(), "nameVi", string(), "nameEn", string(), "titleInJd", string(),
                 "jobFamilyCode", string(), "jobFamilyNameVi", string(), "jobFamilyNameEn", string(),
@@ -76,15 +78,11 @@ final class JdExtractionPrompt {
                 "kind", enumOf("CERTIFICATE", "DEGREE", "LICENSE"), "required", Map.of("type", "boolean"),
                 "evidence", string()),
                 List.of("code", "nameVi", "nameEn", "kind", "required", "evidence"));
-        Map<String, Object> root = object(Map.of(
+        return object(Map.of(
                 "occupation", occupation,
                 "skills", Map.of("type", "array", "items", skill),
                 "credentials", Map.of("type", "array", "items", credential)),
                 List.of("occupation", "skills", "credentials"));
-
-        Map<String, JsonValue> result = new LinkedHashMap<>();
-        root.forEach((k, v) -> result.put(k, JsonValue.from(v)));
-        return result;
     }
 
     private static Map<String, Object> object(Map<String, Object> properties, List<String> order) {
