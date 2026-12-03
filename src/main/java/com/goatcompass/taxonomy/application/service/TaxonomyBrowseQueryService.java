@@ -56,6 +56,7 @@ public class TaxonomyBrowseQueryService {
         return visibleFamilies().values().stream()
                 .map(f -> new JobFamilyView(f.code().value(), f.nameVi(), f.nameEn(), f.descriptionVi(),
                         (int) occupations.findByJobFamily(f.code()).stream()
+                                .filter(o -> o.getStatus().isPublic())
                                 .filter(o -> o.primaryJobFamily().equals(f.code())).count()))
                 .toList();
     }
@@ -69,7 +70,7 @@ public class TaxonomyBrowseQueryService {
             return Optional.empty();
         }
         List<OccupationSummaryView> list = occupations.findByJobFamily(family.code()).stream()
-                .filter(o -> o.getStatus() != Status.DEPRECATED)
+                .filter(o -> o.getStatus() == Status.ACTIVE)
                 .sorted(Comparator.comparing(Occupation::getNameVi, VIETNAMESE))
                 .map(o -> new OccupationSummaryView(o.getCode().value(), o.getNameVi(), o.getNameEn(),
                         o.getDescriptionVi(), o.isRegulated(), count(o, Importance.ESSENTIAL),
@@ -85,6 +86,7 @@ public class TaxonomyBrowseQueryService {
         }
         Map<String, JobFamily> visible = visibleFamilies();
         return occupations.findByCode(TaxonomyCode.of(code))
+                .filter(o -> o.getStatus().isPublic())
                 .filter(o -> visible.containsKey(o.primaryJobFamily().value()))
                 .map(o -> toDetail(o, visible.get(o.primaryJobFamily().value())));
     }
@@ -92,6 +94,7 @@ public class TaxonomyBrowseQueryService {
     public List<SkillListItemView> searchSkills(String query) {
         String q = AliasNormalizer.normalize(query);
         return skills.findAll().stream()
+                .filter(s -> s.getStatus().isPublic())
                 .filter(s -> q.isEmpty() || matches(s, q))
                 .sorted(Comparator.comparing(Skill::getNameVi, VIETNAMESE))
                 .map(s -> new SkillListItemView(s.getCode().value(), s.getNameVi(), s.getNameEn(), s.getKind().name(),
@@ -105,13 +108,14 @@ public class TaxonomyBrowseQueryService {
         }
         Map<String, Skill> all = byCode(skills.findAll(), s -> s.getCode().value());
         Skill skill = all.get(code);
-        if (skill == null) {
+        if (skill == null || !skill.getStatus().isPublic()) {
             return Optional.empty();
         }
         TaxonomyCode self = skill.getCode();
         Map<String, JobFamily> visible = visibleFamilies();
 
         List<OccupationUseView> usedBy = occupations.findBySkill(self).stream()
+                .filter(o -> o.getStatus().isPublic())
                 .filter(o -> visible.containsKey(o.primaryJobFamily().value()))
                 .flatMap(o -> o.getSkills().stream().filter(r -> r.skill().equals(self))
                         .map(r -> new OccupationUseView(o.getCode().value(), o.getNameVi(),
@@ -120,6 +124,7 @@ public class TaxonomyBrowseQueryService {
                         .thenComparing(OccupationUseView::nameVi, VIETNAMESE))
                 .toList();
         List<CredentialUseView> provedBy = credentials.findAll().stream()
+                .filter(c -> c.status().isPublic())
                 .flatMap(c -> c.skills().stream().filter(e -> e.skill().equals(self))
                         .map(e -> new CredentialUseView(c.code().value(), c.nameVi(), c.kind().name(), e.level().value())))
                 .toList();
@@ -148,7 +153,9 @@ public class TaxonomyBrowseQueryService {
                 o.getAliases().stream().map(Alias::text).toList(),
                 requiredSkills(o, Importance.ESSENTIAL, skillByCode),
                 requiredSkills(o, Importance.OPTIONAL, skillByCode),
-                o.getCredentials().stream().map(link -> {
+                o.getCredentials().stream()
+                        .filter(link -> credentialByCode.get(link.credential().value()).status().isPublic())
+                        .map(link -> {
                     Credential c = credentialByCode.get(link.credential().value());
                     return new CredentialView(c.code().value(), c.nameVi(), c.nameEn(), c.kind().name(), c.issuer(),
                             c.url(), c.prepWeeks(), c.validityMonths(), link.requirement().name(),
@@ -159,7 +166,9 @@ public class TaxonomyBrowseQueryService {
     private static List<RequiredSkillView> requiredSkills(
             Occupation o, Importance importance, Map<String, Skill> skillByCode
     ) {
+        // Nghề tự thêm từ JD đã công khai vẫn có thể còn kỹ năng chưa kiểm duyệt: chưa hiện các kỹ năng đó
         return o.getSkills().stream().filter(r -> r.importance() == importance)
+                .filter(r -> skillByCode.get(r.skill().value()).getStatus().isPublic())
                 .map(r -> {
                     Skill s = skillByCode.get(r.skill().value());
                     return new RequiredSkillView(s.getCode().value(), s.getNameVi(), s.getNameEn(), s.getKind().name(),

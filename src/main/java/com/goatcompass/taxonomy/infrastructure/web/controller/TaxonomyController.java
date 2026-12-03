@@ -55,7 +55,7 @@ public class TaxonomyController {
     @GetMapping(value = "/skills", params = "alias")
     @ApiMessage("Ánh xạ kỹ năng thành công")
     public List<SkillResponse> resolveSkills(@RequestParam String alias) {
-        return taxonomy.resolveSkills(alias).stream().map(SkillResponse::from).toList();
+        return taxonomy.resolveSkills(alias).stream().filter(s -> !s.candidate()).map(SkillResponse::from).toList();
     }
 
     @GetMapping("/skills/{code}")

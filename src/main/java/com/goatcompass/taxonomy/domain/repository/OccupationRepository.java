@@ -13,4 +13,6 @@ public interface OccupationRepository {
     List<Occupation> findByJobFamily(TaxonomyCode jobFamily);
 
     List<Occupation> findBySkill(TaxonomyCode skill);
+
+    List<Occupation> findAll();
 }

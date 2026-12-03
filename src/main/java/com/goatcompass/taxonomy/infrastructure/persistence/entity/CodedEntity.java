@@ -1,7 +1,10 @@
 package com.goatcompass.taxonomy.infrastructure.persistence.entity;
 
 import com.goatcompass.shared.infrastructure.persistence.entity.BaseEntity;
+import com.goatcompass.taxonomy.domain.model.enumeration.Origin;
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,6 +31,10 @@ public abstract class CodedEntity extends BaseEntity {
     @Setter
     @Column(nullable = false)
     private String nameEn;
+    @Setter
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Origin origin = Origin.CURATED;
 
     protected CodedEntity(String code, String nameVi, String nameEn) {
         this.code = code;

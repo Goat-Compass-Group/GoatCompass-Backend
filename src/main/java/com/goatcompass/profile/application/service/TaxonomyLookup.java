@@ -38,6 +38,7 @@ class TaxonomyLookup {
 
     boolean isVisibleOccupation(String code, Set<String> visibleJobFamilies) {
         return taxonomy.findOccupation(code)
+                .filter(o -> !o.candidate())
                 .filter(o -> visibleJobFamilies.contains(o.primaryJobFamily()))
                 .isPresent();
     }

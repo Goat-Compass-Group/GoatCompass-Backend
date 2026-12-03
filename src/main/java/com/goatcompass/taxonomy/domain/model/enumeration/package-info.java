@@ -3,7 +3,11 @@
  *
  * <ul>
  *   <li>{@link com.goatcompass.taxonomy.domain.model.enumeration.Status}: vòng đời một mục taxonomy
- *       (DRAFT, ACTIVE, DEPRECATED). Mã không bao giờ bị xoá, lỗi thời thì DEPRECATED.</li>
+ *       (DRAFT, ACTIVE, DEPRECATED, CANDIDATE). Mã không bao giờ bị xoá, lỗi thời thì DEPRECATED. CANDIDATE là mục
+ *       tự rút ra từ JD, chưa kiểm duyệt.</li>
+ *   <li>{@link com.goatcompass.taxonomy.domain.model.enumeration.Origin}: nguồn gốc (CURATED từ YAML,
+ *       DISCOVERED tự thêm từ JD); {@link com.goatcompass.taxonomy.domain.model.enumeration.DiscoveryType}: loại
+ *       mục tự phát hiện được.</li>
  *   <li>{@link com.goatcompass.taxonomy.domain.model.enumeration.SkillKind}: loại kỹ năng
  *       (chuyên môn, công cụ, kiến thức, ngoại ngữ, kỹ năng mềm).</li>
  *   <li>{@link com.goatcompass.taxonomy.domain.model.enumeration.Acquisition}: cách bù kỹ năng

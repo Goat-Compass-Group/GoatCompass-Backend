@@ -40,6 +40,6 @@ class TaxonomyLookupTest {
     }
 
     private static SkillSummary skill(String code, boolean deprecated, String replacedBy) {
-        return new SkillSummary(code, code, code, "TECHNICAL", "QUICK", 4, true, deprecated, replacedBy);
+        return new SkillSummary(code, code, code, "TECHNICAL", "QUICK", 4, true, deprecated, replacedBy, false);
     }
 }

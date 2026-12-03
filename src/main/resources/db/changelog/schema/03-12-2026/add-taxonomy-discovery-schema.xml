@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd"
+        objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+
+    <changeSet id="1796284800000-1" author="minhdat">
+        <createTable tableName="taxonomy_discovery">
+            <column name="code" type="VARCHAR(100)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_taxonomy_discovery"/>
+            </column>
+            <column name="entity_type" type="VARCHAR(20)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_taxonomy_discovery"/>
+            </column>
+            <column name="user_id" type="UUID">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_taxonomy_discovery"/>
+            </column>
+            <column name="seen_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="1796284800000-2" author="minhdat">
+        <addColumn tableName="credential">
+            <column name="origin" type="VARCHAR(20)" defaultValue="CURATED">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="1796284800000-3" author="minhdat">
+        <addColumn tableName="job_family">
+            <column name="origin" type="VARCHAR(20)" defaultValue="CURATED">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="1796284800000-4" author="minhdat">
+        <addColumn tableName="occupation">
+            <column name="origin" type="VARCHAR(20)" defaultValue="CURATED">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="1796284800000-5" author="minhdat">
+        <addColumn tableName="skill">
+            <column name="origin" type="VARCHAR(20)" defaultValue="CURATED">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="1796284800000-6" author="minhdat">
+        <sql>ALTER TABLE job_family DROP CONSTRAINT ck_job_family_status; ALTER TABLE job_family ADD CONSTRAINT ck_job_family_status CHECK (status IN ('DRAFT', 'ACTIVE', 'DEPRECATED', 'CANDIDATE'));</sql>
+        <rollback>
+            <sql>ALTER TABLE job_family DROP CONSTRAINT ck_job_family_status; ALTER TABLE job_family ADD CONSTRAINT ck_job_family_status CHECK (status IN ('DRAFT', 'ACTIVE', 'DEPRECATED'));</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-7" author="minhdat">
+        <sql>ALTER TABLE occupation DROP CONSTRAINT ck_occupation_status; ALTER TABLE occupation ADD CONSTRAINT ck_occupation_status CHECK (status IN ('ACTIVE', 'DEPRECATED', 'CANDIDATE'));</sql>
+        <rollback>
+            <sql>ALTER TABLE occupation DROP CONSTRAINT ck_occupation_status; ALTER TABLE occupation ADD CONSTRAINT ck_occupation_status CHECK (status IN ('ACTIVE', 'DEPRECATED'));</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-8" author="minhdat">
+        <sql>ALTER TABLE skill DROP CONSTRAINT ck_skill_status; ALTER TABLE skill ADD CONSTRAINT ck_skill_status CHECK (status IN ('ACTIVE', 'DEPRECATED', 'CANDIDATE'));</sql>
+        <rollback>
+            <sql>ALTER TABLE skill DROP CONSTRAINT ck_skill_status; ALTER TABLE skill ADD CONSTRAINT ck_skill_status CHECK (status IN ('ACTIVE', 'DEPRECATED'));</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-9" author="minhdat">
+        <sql>ALTER TABLE credential DROP CONSTRAINT ck_credential_status; ALTER TABLE credential ADD CONSTRAINT ck_credential_status CHECK (status IN ('ACTIVE', 'DEPRECATED', 'CANDIDATE'));</sql>
+        <rollback>
+            <sql>ALTER TABLE credential DROP CONSTRAINT ck_credential_status; ALTER TABLE credential ADD CONSTRAINT ck_credential_status CHECK (status IN ('ACTIVE', 'DEPRECATED'));</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-10" author="minhdat">
+        <sql>ALTER TABLE job_family ADD CONSTRAINT ck_job_family_origin CHECK (origin IN ('CURATED', 'DISCOVERED'));</sql>
+        <rollback>
+            <sql>ALTER TABLE job_family DROP CONSTRAINT ck_job_family_origin;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-11" author="minhdat">
+        <sql>ALTER TABLE occupation ADD CONSTRAINT ck_occupation_origin CHECK (origin IN ('CURATED', 'DISCOVERED'));</sql>
+        <rollback>
+            <sql>ALTER TABLE occupation DROP CONSTRAINT ck_occupation_origin;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-12" author="minhdat">
+        <sql>ALTER TABLE skill ADD CONSTRAINT ck_skill_origin CHECK (origin IN ('CURATED', 'DISCOVERED'));</sql>
+        <rollback>
+            <sql>ALTER TABLE skill DROP CONSTRAINT ck_skill_origin;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-13" author="minhdat">
+        <sql>ALTER TABLE credential ADD CONSTRAINT ck_credential_origin CHECK (origin IN ('CURATED', 'DISCOVERED'));</sql>
+        <rollback>
+            <sql>ALTER TABLE credential DROP CONSTRAINT ck_credential_origin;</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="1796284800000-14" author="minhdat">
+        <sql>ALTER TABLE taxonomy_discovery ADD CONSTRAINT ck_taxonomy_discovery_entity_type CHECK (entity_type IN ('JOB_FAMILY', 'OCCUPATION', 'SKILL', 'CREDENTIAL'));</sql>
+        <rollback>
+            <sql>ALTER TABLE taxonomy_discovery DROP CONSTRAINT ck_taxonomy_discovery_entity_type;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

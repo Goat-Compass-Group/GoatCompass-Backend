@@ -7,13 +7,13 @@ import com.goatcompass.taxonomy.domain.model.aggregate.Occupation;
 import com.goatcompass.taxonomy.domain.model.aggregate.Skill;
 import com.goatcompass.taxonomy.domain.model.enumeration.Status;
 import com.goatcompass.taxonomy.domain.model.valueobject.TaxonomyCode;
+import com.goatcompass.taxonomy.domain.repository.CredentialRepository;
 import com.goatcompass.taxonomy.domain.repository.JobFamilyRepository;
 import com.goatcompass.taxonomy.domain.repository.OccupationRepository;
 import com.goatcompass.taxonomy.domain.repository.SkillRepository;
 import com.goatcompass.taxonomy.domain.service.AliasNormalizer;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +32,7 @@ public class TaxonomyQueryService implements TaxonomyApi {
     private final SkillRepository skills;
     private final OccupationRepository occupations;
     private final JobFamilyRepository jobFamilies;
+    private final CredentialRepository credentials;
 
     @Override
     public Optional<SkillSummary> findSkill(String code) {
@@ -82,16 +83,42 @@ public class TaxonomyQueryService implements TaxonomyApi {
         return terms;
     }
 
+    /** Alias của nghề dùng được để so: thuộc lĩnh vực đang hiện, hoặc nghề chưa kiểm duyệt. */
     @Override
     public List<Term> occupationTerms() {
+        return analyzableOccupations().stream()
+                .flatMap(o -> o.getAliases().stream().map(a -> new Term(a.normalized(), o.getCode().value())))
+                .toList();
+    }
+
+    @Override
+    public List<CredentialSummary> findCredentials(Collection<String> codes) {
+        Set<String> wanted = Set.copyOf(codes);
+        return credentials.findAll().stream().filter(c -> wanted.contains(c.code().value()))
+                .map(c -> new CredentialSummary(c.code().value(), c.nameVi(), c.nameEn(), c.kind().name(),
+                        c.status() == Status.CANDIDATE))
+                .toList();
+    }
+
+    @Override
+    public CatalogDigest catalogDigest() {
+        return new CatalogDigest(
+                jobFamilies.findAll().stream().filter(f -> f.isVisible() || f.status() == Status.CANDIDATE)
+                        .map(f -> new DigestEntry(f.code().value(), f.nameVi(), f.nameEn())).toList(),
+                analyzableOccupations().stream()
+                        .map(o -> new DigestEntry(o.getCode().value(), o.getNameVi(), o.getNameEn())).toList(),
+                skills.findAll().stream().filter(s -> s.getStatus() != Status.DEPRECATED)
+                        .map(s -> new DigestEntry(s.getCode().value(), s.getNameVi(), s.getNameEn())).toList(),
+                credentials.findAll().stream().filter(c -> c.status() != Status.DEPRECATED)
+                        .map(c -> new DigestEntry(c.code().value(), c.nameVi(), c.nameEn())).toList());
+    }
+
+    private List<Occupation> analyzableOccupations() {
         Set<TaxonomyCode> visible = jobFamilies.findAll().stream().filter(JobFamily::isVisible).map(JobFamily::code)
                 .collect(Collectors.toSet());
-        Map<String, Occupation> byCode = new LinkedHashMap<>();
-        visible.forEach(f -> occupations.findByJobFamily(f).stream()
-                .filter(o -> visible.contains(o.primaryJobFamily()))
-                .forEach(o -> byCode.putIfAbsent(o.getCode().value(), o)));
-        return byCode.values().stream()
-                .flatMap(o -> o.getAliases().stream().map(a -> new Term(a.normalized(), o.getCode().value())))
+        return occupations.findAll().stream()
+                .filter(o -> o.getStatus() != Status.DEPRECATED)
+                .filter(o -> o.getStatus() == Status.CANDIDATE || visible.contains(o.primaryJobFamily()))
                 .toList();
     }
 
@@ -117,7 +144,8 @@ public class TaxonomyQueryService implements TaxonomyApi {
         return new SkillSummary(
                 s.getCode().value(), s.getNameVi(), s.getNameEn(), s.getKind().name(),
                 s.getAcquisition().name(), s.getWeeksToWorking(), s.fitsRoadmap(),
-                s.getStatus() == Status.DEPRECATED, s.getReplacedBy() == null ? null : s.getReplacedBy().value()
+                s.getStatus() == Status.DEPRECATED, s.getReplacedBy() == null ? null : s.getReplacedBy().value(),
+                s.getStatus() == Status.CANDIDATE
         );
     }
 
@@ -132,7 +160,8 @@ public class TaxonomyQueryService implements TaxonomyApi {
                 o.getCredentials().stream()
                         .map(c -> new OccupationProfile.RequiredCredential(
                                 c.credential().value(), c.requirement().name(), c.noteVi()))
-                        .toList()
+                        .toList(),
+                o.getStatus() == Status.CANDIDATE
         );
     }
 

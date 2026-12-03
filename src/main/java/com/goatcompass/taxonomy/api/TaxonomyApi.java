@@ -21,18 +21,34 @@ public interface TaxonomyApi {
 
     List<SkillSummary> findSkills(Collection<String> codes);
 
+    List<CredentialSummary> findCredentials(Collection<String> codes);
+
+    CatalogDigest catalogDigest();
+
     record Term(String normalized, String code) {
     }
 
     record SkillSummary(
             String code, String nameVi, String nameEn, String kind, String acquisition,
-            Integer weeksToWorking, boolean fitsRoadmap, boolean deprecated, String replacedBy
+            Integer weeksToWorking, boolean fitsRoadmap, boolean deprecated, String replacedBy, boolean candidate
     ) {
+    }
+
+    record CredentialSummary(String code, String nameVi, String nameEn, String kind, boolean candidate) {
+    }
+
+    record CatalogDigest(
+            List<DigestEntry> jobFamilies, List<DigestEntry> occupations, List<DigestEntry> skills,
+            List<DigestEntry> credentials
+    ) {
+    }
+
+    record DigestEntry(String code, String nameVi, String nameEn) {
     }
 
     record OccupationProfile(
             String code, String nameVi, String nameEn, String primaryJobFamily,
-            boolean regulated, List<RequiredSkill> skills, List<RequiredCredential> credentials
+            boolean regulated, List<RequiredSkill> skills, List<RequiredCredential> credentials, boolean candidate
     ) {
 
         public record RequiredSkill(String skillCode, boolean essential, int level) {

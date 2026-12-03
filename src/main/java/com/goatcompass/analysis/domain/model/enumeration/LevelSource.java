@@ -1,6 +1,7 @@
 package com.goatcompass.analysis.domain.model.enumeration;
 
 public enum LevelSource {
+    JD,
     OCCUPATION,
     DEFAULT;
 

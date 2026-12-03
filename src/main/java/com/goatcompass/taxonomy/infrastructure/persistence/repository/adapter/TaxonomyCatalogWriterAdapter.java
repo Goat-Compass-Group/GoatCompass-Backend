@@ -8,6 +8,7 @@ import com.goatcompass.taxonomy.domain.model.aggregate.JobFamily;
 import com.goatcompass.taxonomy.domain.model.aggregate.Occupation;
 import com.goatcompass.taxonomy.domain.model.aggregate.Skill;
 import com.goatcompass.taxonomy.domain.model.enumeration.MatchType;
+import com.goatcompass.taxonomy.domain.model.enumeration.Origin;
 import com.goatcompass.taxonomy.domain.model.enumeration.RefEntityType;
 import com.goatcompass.taxonomy.domain.model.enumeration.RelationType;
 import com.goatcompass.taxonomy.domain.model.valueobject.Alias;
@@ -145,7 +146,8 @@ class TaxonomyCatalogWriterAdapter implements TaxonomyCatalogWriter {
     }
 
     private static boolean writeJobFamily(JobFamilyEntity e, JobFamily f) {
-        boolean changed = setIfDifferent(e.getNameVi(), f.nameVi(), e::setNameVi);
+        boolean changed = curate(e);
+        changed |= setIfDifferent(e.getNameVi(), f.nameVi(), e::setNameVi);
         changed |= setIfDifferent(e.getNameEn(), f.nameEn(), e::setNameEn);
         changed |= setIfDifferent(e.getDescriptionVi(), f.descriptionVi(), e::setDescriptionVi);
         changed |= setIfDifferent(e.getStatus(), f.status(), e::setStatus);
@@ -154,7 +156,8 @@ class TaxonomyCatalogWriterAdapter implements TaxonomyCatalogWriter {
     }
 
     private static boolean writeSkill(SkillEntity e, Skill s) {
-        boolean changed = setIfDifferent(e.getNameVi(), s.getNameVi(), e::setNameVi);
+        boolean changed = curate(e);
+        changed |= setIfDifferent(e.getNameVi(), s.getNameVi(), e::setNameVi);
         changed |= setIfDifferent(e.getNameEn(), s.getNameEn(), e::setNameEn);
         changed |= setIfDifferent(e.getDescriptionVi(), s.getDescriptionVi(), e::setDescriptionVi);
         changed |= setIfDifferent(e.getKind(), s.getKind(), e::setKind);
@@ -168,7 +171,8 @@ class TaxonomyCatalogWriterAdapter implements TaxonomyCatalogWriter {
             CredentialEntity e, Credential c, Map<String, SkillEntity> skillByCode,
             Map<String, CredentialEntity> credentialByCode
     ) {
-        boolean changed = setIfDifferent(e.getNameVi(), c.nameVi(), e::setNameVi);
+        boolean changed = curate(e);
+        changed |= setIfDifferent(e.getNameVi(), c.nameVi(), e::setNameVi);
         changed |= setIfDifferent(e.getNameEn(), c.nameEn(), e::setNameEn);
         changed |= setIfDifferent(e.getKind(), c.kind(), e::setKind);
         changed |= setIfDifferent(e.getIssuer(), c.issuer(), e::setIssuer);
@@ -197,7 +201,8 @@ class TaxonomyCatalogWriterAdapter implements TaxonomyCatalogWriter {
             Map<String, CredentialEntity> credentialByCode,
             Map<String, OccupationEntity> occupationByCode
     ) {
-        boolean changed = setIfDifferent(e.getNameVi(), o.getNameVi(), e::setNameVi);
+        boolean changed = curate(e);
+        changed |= setIfDifferent(e.getNameVi(), o.getNameVi(), e::setNameVi);
         changed |= setIfDifferent(e.getNameEn(), o.getNameEn(), e::setNameEn);
         changed |= setIfDifferent(e.getDescriptionVi(), o.getDescriptionVi(), e::setDescriptionVi);
         changed |= syncAliases(e.getAliases(), o.getAliases());
@@ -356,6 +361,11 @@ class TaxonomyCatalogWriterAdapter implements TaxonomyCatalogWriter {
         return true;
     }
 
+    /** YAML khai báo mã này: mục (kể cả mục tự thêm từ JD trước đó) thành mục đã kiểm duyệt. */
+    private static boolean curate(CodedEntity e) {
+        return setIfDifferent(e.getOrigin(), Origin.CURATED, e::setOrigin);
+    }
+
     private static <T> boolean setIfDifferent(T current, T desired, Consumer<T> setter) {
         if (Objects.equals(current, desired)) {
             return false;
@@ -386,7 +396,8 @@ class TaxonomyCatalogWriterAdapter implements TaxonomyCatalogWriter {
     }
 
     private static Set<TaxonomyCode> codes(List<? extends CodedEntity> entities) {
-        return entities.stream().map(e -> TaxonomyCode.of(e.getCode())).collect(Collectors.toSet());
+        return entities.stream().filter(e -> e.getOrigin() == Origin.CURATED)
+                .map(e -> TaxonomyCode.of(e.getCode())).collect(Collectors.toSet());
     }
 
     private record RelationKey(String target, RelationType type) {
