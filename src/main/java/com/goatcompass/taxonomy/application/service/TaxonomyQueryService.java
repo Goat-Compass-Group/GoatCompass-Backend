@@ -11,7 +11,13 @@ import com.goatcompass.taxonomy.domain.repository.JobFamilyRepository;
 import com.goatcompass.taxonomy.domain.repository.OccupationRepository;
 import com.goatcompass.taxonomy.domain.repository.SkillRepository;
 import com.goatcompass.taxonomy.domain.service.AliasNormalizer;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class TaxonomyQueryService implements TaxonomyApi {
+    private static final int MAX_REPLACEMENT_HOPS = 5;
+
     private final SkillRepository skills;
     private final OccupationRepository occupations;
     private final JobFamilyRepository jobFamilies;
@@ -53,6 +61,56 @@ public class TaxonomyQueryService implements TaxonomyApi {
     @Override
     public List<JobFamilySummary> listJobFamilies() {
         return jobFamilies.findAll().stream().map(TaxonomyQueryService::toSummary).toList();
+    }
+
+    @Override
+    public String normalize(String text) {
+        return AliasNormalizer.normalize(text);
+    }
+
+    @Override
+    public List<Term> skillTerms() {
+        List<Skill> all = skills.findAll();
+        Map<String, Skill> byCode = all.stream().collect(Collectors.toMap(s -> s.getCode().value(), s -> s));
+        List<Term> terms = new ArrayList<>();
+        for (Skill skill : all) {
+            String target = activeCode(skill, byCode);
+            if (target != null) {
+                skill.getAliases().forEach(a -> terms.add(new Term(a.normalized(), target)));
+            }
+        }
+        return terms;
+    }
+
+    @Override
+    public List<Term> occupationTerms() {
+        Set<TaxonomyCode> visible = jobFamilies.findAll().stream().filter(JobFamily::isVisible).map(JobFamily::code)
+                .collect(Collectors.toSet());
+        Map<String, Occupation> byCode = new LinkedHashMap<>();
+        visible.forEach(f -> occupations.findByJobFamily(f).stream()
+                .filter(o -> visible.contains(o.primaryJobFamily()))
+                .forEach(o -> byCode.putIfAbsent(o.getCode().value(), o)));
+        return byCode.values().stream()
+                .flatMap(o -> o.getAliases().stream().map(a -> new Term(a.normalized(), o.getCode().value())))
+                .toList();
+    }
+
+    @Override
+    public List<SkillSummary> findSkills(Collection<String> codes) {
+        Set<String> wanted = Set.copyOf(codes);
+        return skills.findAll().stream().filter(s -> wanted.contains(s.getCode().value()))
+                .map(TaxonomyQueryService::toSummary).toList();
+    }
+
+    private static String activeCode(Skill skill, Map<String, Skill> byCode) {
+        Skill current = skill;
+        for (int hop = 0; hop <= MAX_REPLACEMENT_HOPS && current != null; hop++) {
+            if (current.getStatus() != Status.DEPRECATED) {
+                return current.getCode().value();
+            }
+            current = current.getReplacedBy() == null ? null : byCode.get(current.getReplacedBy().value());
+        }
+        return null;
     }
 
     private static SkillSummary toSummary(Skill s) {

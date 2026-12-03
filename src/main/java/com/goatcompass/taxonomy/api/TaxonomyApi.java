@@ -1,5 +1,6 @@
 package com.goatcompass.taxonomy.api;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +12,17 @@ public interface TaxonomyApi {
     Optional<OccupationProfile> findOccupation(String code);
 
     List<JobFamilySummary> listJobFamilies();
+
+    String normalize(String text);
+
+    List<Term> skillTerms();
+
+    List<Term> occupationTerms();
+
+    List<SkillSummary> findSkills(Collection<String> codes);
+
+    record Term(String normalized, String code) {
+    }
 
     record SkillSummary(
             String code, String nameVi, String nameEn, String kind, String acquisition,
